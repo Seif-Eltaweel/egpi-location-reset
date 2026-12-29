@@ -570,12 +570,12 @@ autocomplete="off"
 
 <div class="card">
 <div class="section-title">
-<span>2. Live Rear-Camera Photo</span>
+<span>2. Live Photo &amp; Auto-GPS</span>
 <span class="pill" id="photoStatusPill">Required</span>
 </div>
 <div class="camera-frame">
 <div id="cameraPlaceholder" class="camera-placeholder">
-Tap <strong>Start Camera</strong> to capture a live photo on site. Gallery uploads are disabled.
+Tap <strong>Start Camera</strong> to take a live photo on site. GPS coordinates are captured automatically the moment you take the photo. Gallery uploads are disabled.
 </div>
 <video id="cameraVideo" class="hidden" autoplay playsinline muted></video>
 <img id="photoPreview" class="hidden" alt="Captured site photo" />
@@ -585,26 +585,23 @@ Tap <strong>Start Camera</strong> to capture a live photo on site. Gallery uploa
 <div class="btn-row">
 <button class="btn" type="button" id="startCameraBtn">Start Camera</button>
 <button class="btn hidden" type="button" id="captureBtn">Capture Photo</button>
-<button class="btn btn-secondary hidden" type="button" id="retakeBtn">Retake</button>
+<button class="btn btn-secondary hidden" type="button" id="retakeBtn">Retake Photo &amp; GPS</button>
 </div>
 </div>
 
 <div class="card">
 <div class="section-title">
-<span>3. High-Accuracy GPS</span>
+<span>3. Captured GPS (Auto-Locked with Photo)</span>
 <span class="pill" id="gpsStatusPill">Not captured</span>
 </div>
 <div class="gps-box">
-<div class="coords" id="gpsCoordsText">Waiting for GPS fix…</div>
+<div class="coords" id="gpsCoordsText">Waiting for photo capture…</div>
 <div class="hint" id="gpsHintText" style="margin-top:4px;">
-Stand near the account entrance for best accuracy.
+Latitude &amp; longitude lock automatically when you tap Capture Photo.
 </div>
 </div>
 <div id="gpsWarning" class="banner banner-warn hidden" style="margin:8px 0 0;"></div>
 <div id="gpsError" class="banner banner-error hidden" style="margin:8px 0 0;"></div>
-<div class="btn-row">
-<button class="btn btn-secondary" type="button" id="captureGpsBtn">Get GPS Location</button>
-</div>
 </div>
 
 <div class="card">
@@ -652,6 +649,9 @@ photoSizeKb: 0,
 lat: null,
 lng: null,
 accuracy: null,
+gpsWatchId: null,
+liveGps: null,
+capturing: false,
 submitting: false,
 profileMandatory: false
 };
@@ -758,7 +758,71 @@ loadHistory();
 }
 }
 
-/* ==================== Camera ==================== */
+/* ==================== Camera & Atomic Auto-GPS ==================== */
+function stopGpsWatch() {
+if (state.gpsWatchId !== null && navigator.geolocation) {
+try {
+navigator.geolocation.clearWatch(state.gpsWatchId);
+} catch (err) {}
+}
+state.gpsWatchId = null;
+state.liveGps = null;
+}
+
+function startGpsWatch() {
+stopGpsWatch();
+if (!navigator.geolocation) {
+showBanner('gpsError', 'Geolocation is not supported on this device.');
+setPill('gpsStatusPill', 'Unavailable', 'pill-err');
+return;
+}
+showBanner('gpsError', '');
+showBanner('gpsWarning', '');
+el('gpsCoordsText').textContent = 'Acquiring live GPS…';
+el('gpsHintText').textContent = 'Stand near the account entrance and tap Capture Photo.';
+setPill('gpsStatusPill', 'Warming up…', 'pill-warn');
+
+state.gpsWatchId = navigator.geolocation.watchPosition(
+function (pos) {
+state.liveGps = {
+lat: pos.coords.latitude,
+lng: pos.coords.longitude,
+accuracy: pos.coords.accuracy,
+ts: Date.now()
+};
+var accRound = Math.round(pos.coords.accuracy);
+el('gpsHintText').textContent =
+'Live GPS ready (±' + accRound + ' m) — tap Capture Photo';
+setPill(
+'gpsStatusPill',
+'Live ±' + accRound + ' m',
+accRound <= LOW_ACCURACY_METERS ? 'pill-ok' : 'pill-warn'
+);
+},
+function (err) {
+if (err && err.code === 1) {
+showBanner(
+'gpsError',
+'Location permission denied. Enable GPS access for Telegram in phone settings.'
+);
+setPill('gpsStatusPill', 'Denied', 'pill-err');
+}
+},
+{ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+);
+}
+
+function resetGpsState() {
+state.lat = null;
+state.lng = null;
+state.accuracy = null;
+el('gpsCoordsText').textContent = 'Waiting for photo capture…';
+el('gpsHintText').textContent = 'Latitude & longitude lock automatically when you tap Capture Photo.';
+setPill('gpsStatusPill', 'Not captured', '');
+showBanner('gpsWarning', '');
+showBanner('gpsError', '');
+}
+
 function stopCameraStream() {
 if (state.stream) {
 state.stream.getTracks().forEach(function (track) {
@@ -767,6 +831,29 @@ track.stop();
 state.stream = null;
 }
 el('cameraVideo').srcObject = null;
+stopGpsWatch();
+}
+
+function onCameraStreamReady(stream) {
+state.stream = stream;
+var video = el('cameraVideo');
+video.srcObject = stream;
+var playPromise = video.play();
+if (playPromise && typeof playPromise.catch === 'function') {
+playPromise.catch(function () {});
+}
+
+el('cameraPlaceholder').classList.add('hidden');
+el('photoPreview').classList.add('hidden');
+video.classList.remove('hidden');
+
+el('startCameraBtn').classList.add('hidden');
+el('retakeBtn').classList.add('hidden');
+el('captureBtn').disabled = false;
+el('captureBtn').textContent = 'Capture Photo';
+el('captureBtn').classList.remove('hidden');
+setPill('photoStatusPill', 'Live preview', 'pill-warn');
+startGpsWatch();
 }
 
 function startCamera() {
@@ -779,7 +866,7 @@ showBanner(
 return;
 }
 
-stopCameraStream();
+resetPhotoState();
 el('startCameraBtn').disabled = true;
 
 navigator.mediaDevices
@@ -791,44 +878,12 @@ height: { ideal: 960 }
 },
 audio: false
 })
-.then(function (stream) {
-state.stream = stream;
-var video = el('cameraVideo');
-video.srcObject = stream;
-var playPromise = video.play();
-if (playPromise && typeof playPromise.catch === 'function') {
-playPromise.catch(function () {});
-}
-
-el('cameraPlaceholder').classList.add('hidden');
-el('photoPreview').classList.add('hidden');
-video.classList.remove('hidden');
-
-el('startCameraBtn').classList.add('hidden');
-el('retakeBtn').classList.add('hidden');
-el('captureBtn').classList.remove('hidden');
-setPill('photoStatusPill', 'Live preview', 'pill-warn');
-})
+.then(onCameraStreamReady)
 .catch(function (err) {
 if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
 return navigator.mediaDevices
 .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-.then(function (stream) {
-state.stream = stream;
-var video = el('cameraVideo');
-video.srcObject = stream;
-var playPromise = video.play();
-if (playPromise && typeof playPromise.catch === 'function') {
-playPromise.catch(function () {});
-}
-el('cameraPlaceholder').classList.add('hidden');
-el('photoPreview').classList.add('hidden');
-video.classList.remove('hidden');
-el('startCameraBtn').classList.add('hidden');
-el('retakeBtn').classList.add('hidden');
-el('captureBtn').classList.remove('hidden');
-setPill('photoStatusPill', 'Live preview', 'pill-warn');
-})
+.then(onCameraStreamReady)
 .catch(function (retryErr) {
 showBanner(
 'cameraError',
@@ -846,12 +901,91 @@ el('startCameraBtn').disabled = false;
 });
 }
 
+function acquireShutterGps(onSuccess, onError) {
+var live = state.liveGps;
+if (live && Date.now() - live.ts <= 3000 && live.accuracy <= LOW_ACCURACY_METERS) {
+onSuccess(live);
+return;
+}
+
+navigator.geolocation.getCurrentPosition(
+function (pos) {
+onSuccess({
+lat: pos.coords.latitude,
+lng: pos.coords.longitude,
+accuracy: pos.coords.accuracy,
+ts: Date.now()
+});
+},
+function (err) {
+var fallback = state.liveGps;
+if (fallback && Date.now() - fallback.ts <= 10000) {
+onSuccess(fallback);
+return;
+}
+onError(err);
+},
+{ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+);
+}
+
+function formatStampTimestamp(dateObj) {
+var pad = function (n) {
+return (n < 10 ? '0' : '') + n;
+};
+return (
+dateObj.getFullYear() +
+'-' +
+pad(dateObj.getMonth() + 1) +
+'-' +
+pad(dateObj.getDate()) +
+' ' +
+pad(dateObj.getHours()) +
+':' +
+pad(dateObj.getMinutes())
+);
+}
+
+function drawLocationStamp(ctx, width, height, fix) {
+var barH = Math.max(28, Math.round(height * 0.055));
+var fontSize = Math.max(12, Math.round(barH * 0.44));
+var accRound = Math.round(fix.accuracy);
+var label =
+'EGPI • ' +
+fix.lat.toFixed(6) +
+', ' +
+fix.lng.toFixed(6) +
+' (±' +
+accRound +
+'m) • ' +
+formatStampTimestamp(new Date(fix.ts || Date.now()));
+
+ctx.save();
+ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+ctx.fillRect(0, height - barH, width, barH);
+ctx.fillStyle = '#ffffff';
+ctx.font = '600 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+ctx.textBaseline = 'middle';
+ctx.fillText(label, Math.max(10, Math.round(fontSize * 0.65)), height - barH / 2, width - 20);
+ctx.restore();
+}
+
 function capturePhoto() {
+if (state.capturing) return;
+
 var video = el('cameraVideo');
 if (!video.videoWidth || !video.videoHeight) {
 showBanner('cameraError', 'Camera is still warming up. Wait a moment and tap Capture again.');
 return;
 }
+if (!navigator.geolocation) {
+showBanner('gpsError', 'Geolocation is not supported on this device.');
+return;
+}
+
+showBanner('cameraError', '');
+showBanner('gpsError', '');
+showBanner('gpsWarning', '');
 
 var vw = video.videoWidth;
 var vh = video.videoHeight;
@@ -865,6 +999,14 @@ canvas.height = targetH;
 var ctx = canvas.getContext('2d');
 ctx.drawImage(video, 0, 0, targetW, targetH);
 
+state.capturing = true;
+el('captureBtn').disabled = true;
+el('captureBtn').textContent = 'Capturing Photo & GPS…';
+setPill('gpsStatusPill', 'Locating…', 'pill-warn');
+
+acquireShutterGps(
+function (fix) {
+drawLocationStamp(ctx, targetW, targetH, fix);
 var dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 stopCameraStream();
 
@@ -872,58 +1014,27 @@ var base64Part = dataUrl.split(',')[1] || '';
 var bytesApprox = Math.floor((base64Part.length * 3) / 4);
 state.photoBase64 = dataUrl;
 state.photoSizeKb = Math.max(1, Math.round(bytesApprox / 1024));
+state.lat = fix.lat;
+state.lng = fix.lng;
+state.accuracy = fix.accuracy;
+state.capturing = false;
 
 el('photoPreview').src = dataUrl;
 el('photoPreview').classList.remove('hidden');
 el('cameraVideo').classList.add('hidden');
 el('cameraPlaceholder').classList.add('hidden');
 
+el('captureBtn').disabled = false;
+el('captureBtn').textContent = 'Capture Photo';
 el('captureBtn').classList.add('hidden');
 el('startCameraBtn').classList.add('hidden');
 el('retakeBtn').classList.remove('hidden');
 
 setPill('photoStatusPill', 'Ready (' + state.photoSizeKb + ' KB)', 'pill-ok');
-updateSubmitReadiness();
-}
 
-function resetPhotoState() {
-stopCameraStream();
-state.photoBase64 = '';
-state.photoSizeKb = 0;
-el('photoPreview').src = '';
-el('photoPreview').classList.add('hidden');
-el('cameraVideo').classList.add('hidden');
-el('cameraPlaceholder').classList.remove('hidden');
-el('captureBtn').classList.add('hidden');
-el('retakeBtn').classList.add('hidden');
-el('startCameraBtn').classList.remove('hidden');
-setPill('photoStatusPill', 'Required', '');
-updateSubmitReadiness();
-}
-
-/* ==================== GPS ==================== */
-function captureGps() {
-showBanner('gpsError', '');
-showBanner('gpsWarning', '');
-
-if (!navigator.geolocation) {
-showBanner('gpsError', 'Geolocation is not supported on this device.');
-return;
-}
-
-el('captureGpsBtn').disabled = true;
-el('captureGpsBtn').textContent = 'Locating…';
-setPill('gpsStatusPill', 'Locating…', 'pill-warn');
-
-navigator.geolocation.getCurrentPosition(
-function (pos) {
-state.lat = pos.coords.latitude;
-state.lng = pos.coords.longitude;
-state.accuracy = pos.coords.accuracy;
-
-var accRound = Math.round(pos.coords.accuracy);
-el('gpsCoordsText').textContent = state.lat.toFixed(6) + ', ' + state.lng.toFixed(6);
-el('gpsHintText').textContent = 'Accuracy: ±' + accRound + ' m';
+var accRound = Math.round(fix.accuracy);
+el('gpsCoordsText').textContent = fix.lat.toFixed(6) + ', ' + fix.lng.toFixed(6);
+el('gpsHintText').textContent = 'Locked with photo • Accuracy: ±' + accRound + ' m';
 
 if (accRound <= LOW_ACCURACY_METERS) {
 setPill('gpsStatusPill', '±' + accRound + ' m', 'pill-ok');
@@ -931,35 +1042,54 @@ setPill('gpsStatusPill', '±' + accRound + ' m', 'pill-ok');
 setPill('gpsStatusPill', '±' + accRound + ' m', 'pill-warn');
 showBanner(
 'gpsWarning',
-'GPS accuracy is ±' + accRound + ' m (over 50 m). Step outdoors or retry for a tighter lock.'
+'GPS accuracy is ±' + accRound + ' m (over 50 m). Step outdoors and tap Retake Photo & GPS for a tighter lock.'
 );
 } else {
 setPill('gpsStatusPill', '±' + accRound + ' m (weak)', 'pill-err');
 showBanner(
 'gpsWarning',
-'Weak GPS accuracy (±' + accRound + ' m). Retry outdoors for better precision.'
+'Weak GPS accuracy (±' + accRound + ' m). Step outdoors and tap Retake Photo & GPS for better precision.'
 );
 }
 
-el('captureGpsBtn').disabled = false;
-el('captureGpsBtn').textContent = 'Refresh GPS';
 updateSubmitReadiness();
 },
 function (err) {
-var msg = 'Could not read GPS location.';
+state.capturing = false;
+el('captureBtn').disabled = false;
+el('captureBtn').textContent = 'Capture Photo';
+
+var gpsMsg = 'Could not lock GPS with this photo. Enable Location for Telegram and tap Capture Photo again.';
 if (err && err.code === 1) {
-msg = 'Location permission denied. Enable GPS access for Telegram in phone settings.';
+gpsMsg = 'Location permission denied. Enable GPS access for Telegram in phone settings, then tap Capture Photo again.';
 } else if (err && err.code === 3) {
-msg = 'GPS request timed out. Move to an open area and tap retry.';
+gpsMsg = 'GPS request timed out. Move to an open area and tap Capture Photo again.';
 }
-showBanner('gpsError', msg);
+showBanner('gpsError', gpsMsg);
+showBanner('cameraError', gpsMsg);
 setPill('gpsStatusPill', 'Failed', 'pill-err');
-el('captureGpsBtn').disabled = false;
-el('captureGpsBtn').textContent = 'Retry GPS';
 updateSubmitReadiness();
-},
-{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+}
 );
+}
+
+function resetPhotoState() {
+state.capturing = false;
+stopCameraStream();
+state.photoBase64 = '';
+state.photoSizeKb = 0;
+el('photoPreview').src = '';
+el('photoPreview').classList.add('hidden');
+el('cameraVideo').classList.add('hidden');
+el('cameraPlaceholder').classList.remove('hidden');
+el('captureBtn').disabled = false;
+el('captureBtn').textContent = 'Capture Photo';
+el('captureBtn').classList.add('hidden');
+el('retakeBtn').classList.add('hidden');
+el('startCameraBtn').classList.remove('hidden');
+setPill('photoStatusPill', 'Required', '');
+resetGpsState();
+updateSubmitReadiness();
 }
 
 /* ==================== History ==================== */
@@ -1429,14 +1559,6 @@ el('successCard').classList.remove('hidden');
 el('accountId').value = '';
 el('accountName').value = '';
 resetPhotoState();
-state.lat = null;
-state.lng = null;
-state.accuracy = null;
-el('gpsCoordsText').textContent = 'Waiting for GPS fix…';
-el('gpsHintText').textContent = 'Stand near the account entrance for best accuracy.';
-setPill('gpsStatusPill', 'Not captured', '');
-showBanner('gpsWarning', '');
-el('captureGpsBtn').textContent = 'Get GPS Location';
 updateSubmitReadiness();
 })
 .catch(function (err) {
@@ -1477,7 +1599,6 @@ el('accountName').addEventListener('input', updateSubmitReadiness);
 el('startCameraBtn').addEventListener('click', startCamera);
 el('captureBtn').addEventListener('click', capturePhoto);
 el('retakeBtn').addEventListener('click', startCamera);
-el('captureGpsBtn').addEventListener('click', captureGps);
 el('submitResetBtn').addEventListener('click', handleResetSubmit);
 el('newAnotherBtn').addEventListener('click', function () {
 el('successCard').classList.add('hidden');
