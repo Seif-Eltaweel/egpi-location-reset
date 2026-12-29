@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+/>
+<title>EGPI Location Reset</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+--bg: var(--tg-theme-bg-color, #f4f6f9);
+--card: var(--tg-theme-secondary-bg-color, #ffffff);
+--text: var(--tg-theme-text-color, #111827);
+--muted: var(--tg-theme-hint-color, #6b7280);
+--accent: var(--tg-theme-button-color, #1d4ed8);
+--accent-text: var(--tg-theme-button-text-color, #ffffff);
+--border: rgba(107, 114, 128, 0.22);
+--ok-bg: #dcfce7;
+--ok-fg: #166534;
+--warn-bg: #fef3c7;
+--warn-fg: #92400e;
+--err-bg: #fee2e2;
+--err-fg: #991b1b;
+--radius: 14px;
+}
+
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+margin: 0;
+padding: 14px 14px 32px;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",Arial, sans-serif;
+background: var(--bg);
+color: var(--text);
+line-height: 1.45;
+}
+
+.container {
+max-width: 480px;
+margin: 0 auto;
+}
+
+.brand {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 14px;
+}
+
+.brand-icon {
+width: 38px;
+height: 38px;
+border-radius: 10px;
+background: var(--accent);
+color: var(--accent-text);
+display: flex;
+align-items: center;
+justify-content: center;
+font-weight: 700;
+font-size: 18px;
+flex-shrink: 0;
+}
+
+.brand h1 {
+margin: 0;
+font-size: 18px;
+font-weight: 700;
+}
+
+.brand p {
+margin: 1px 0 0;
+font-size: 12px;
+color: var(--muted);
+}
+
+.card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: var(--radius);
+padding: 16px;
+margin-bottom: 12px;
+box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.hidden {
+display: none !important;
+}
+
+.banner {
+padding: 10px 12px;
+border-radius: 10px;
+font-size: 13px;
+margin-bottom: 14px;
+background: rgba(29, 78, 216, 0.09);
+color: var(--text);
+border: 1px solid rgba(29, 78, 216, 0.2);
+}
+
+.banner-error {
+background: var(--err-bg);
+color: var(--err-fg);
+border-color: rgba(153, 27, 27, 0.25);
+}
+
+.banner-ok {
+background: var(--ok-bg);
+color: var(--ok-fg);
+border-color: rgba(22, 101, 52, 0.25);
+}
+
+.banner-warn {
+background: var(--warn-bg);
+color: var(--warn-fg);
+border-color: rgba(146, 64, 14, 0.25);
+}
+
+.field {
+margin-bottom: 12px;
+}
+
+label {
+display: block;
+font-size: 12px;
+font-weight: 600;
+margin-bottom: 5px;
+color: var(--text);
+}
+
+.hint {
+font-size: 11px;
+color: var(--muted);
+margin-top: 3px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="tel"] {
+width: 100%;
+padding: 11px 12px;
+border-radius: 10px;
+border: 1px solid var(--border);
+background: var(--bg);
+color: var(--text);
+font-size: 15px;
+outline: none;
+}
+
+input:focus {
+border-color: var(--accent);
+box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+}
+
+.btn {
+width: 100%;
+padding: 12px 14px;
+border: none;
+border-radius: 11px;
+background: var(--accent);
+color: var(--accent-text);
+font-size: 15px;
+font-weight: 600;
+cursor: pointer;
+transition: opacity 0.15s ease;
+}
+
+.btn:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+
+.btn-secondary {
+background: transparent;
+color: var(--accent);
+border: 1px solid var(--accent);
+}
+
+.btn-subtle {
+width: auto;
+padding: 5px 10px;
+font-size: 12px;
+border-radius: 8px;
+background: transparent;
+color: var(--accent);
+border: 1px solid var(--border);
+cursor: pointer;
+font-weight: 600;
+}
+
+.btn-row {
+display: flex;
+gap: 8px;
+margin-top: 8px;
+}
+
+.spinner-wrap {
+text-align: center;
+padding: 40px 16px;
+}
+
+.spinner {
+width: 34px;
+height: 34px;
+border: 3px solid var(--border);
+border-top-color: var(--accent);
+border-radius: 50%;
+margin: 0 auto 12px;
+animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+to {
+transform: rotate(360deg);
+}
+}
+
+.rep-header {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+gap: 8px;
+}
+
+.rep-name {
+font-size: 15px;
+font-weight: 700;
+margin: 0;
+}
+
+.rep-meta {
+font-size: 12px;
+color: var(--muted);
+margin-top: 2px;
+word-break: break-word;
+}
+
+.tabs {
+display: grid;
+grid-template-columns: 1fr 1fr;
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 4px;
+gap: 4px;
+margin-bottom: 12px;
+}
+
+.tab-btn {
+border: none;
+background: transparent;
+color: var(--muted);
+font-size: 13px;
+font-weight: 600;
+padding: 9px 10px;
+border-radius: 9px;
+cursor: pointer;
+}
+
+.tab-btn.active {
+background: var(--accent);
+color: var(--accent-text);
+}
+
+.section-title {
+font-size: 13px;
+font-weight: 700;
+margin: 0 0 8px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+
+.camera-frame {
+position: relative;
+width: 100%;
+border-radius: 12px;
+overflow: hidden;
+background: #0f172a;
+aspect-ratio: 4 / 3;
+display: flex;
+align-items: center;
+justify-content: center;
+color: #cbd5e1;
+font-size: 13px;
+text-align: center;
+padding: 0;
+}
+
+.camera-frame video,
+.camera-frame img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+display: block;
+}
+
+.camera-placeholder {
+padding: 16px;
+}
+
+.pill {
+display: inline-block;
+font-size: 11px;
+font-weight: 700;
+padding: 2px 8px;
+border-radius: 999px;
+background: var(--bg);
+color: var(--muted);
+border: 1px solid var(--border);
+}
+
+.pill-ok {
+background: var(--ok-bg);
+color: var(--ok-fg);
+border-color: transparent;
+}
+
+.pill-warn {
+background: var(--warn-bg);
+color: var(--warn-fg);
+border-color: transparent;
+}
+
+.pill-err {
+background: var(--err-bg);
+color: var(--err-fg);
+border-color: transparent;
+}
+
+.gps-box {
+background: var(--bg);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 10px 12px;
+font-size: 13px;
+}
+
+.coords {
+font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+font-size: 13px;
+font-weight: 600;
+}
+
+.history-item {
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 10px 12px;
+margin-bottom: 8px;
+background: var(--bg);
+}
+
+.history-item:last-child {
+margin-bottom: 0;
+}
+
+.history-title {
+font-size: 14px;
+font-weight: 700;
+margin: 0 0 2px;
+}
+
+.history-sub {
+font-size: 12px;
+color: var(--muted);
+}
+
+.link {
+color: var(--accent);
+text-decoration: none;
+font-weight: 600;
+font-size: 12px;
+}
+
+.checklist {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+margin-bottom: 10px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">
+<div class="brand-icon">EG</div>
+<div>
+<h1>EGPI Location Reset</h1>
+<p>Live camera &amp; GPS verification</p>
+</div>
+</div>
+
+<!-- ==================== Loading View ==================== -->
+<section id="loadingView" class="card">
+<div class="spinner-wrap" id="loadingSpinnerBox">
+<div class="spinner"></div>
+<div style="font-size:14px;font-weight:600;">Checking your Telegram account…</div>
+</div>
+<div id="loadingErrorBox" class="hidden">
+<div class="banner banner-error" id="loadingErrorText"></div>
+<button class="btn btn-secondary" type="button" id="retryInitBtn">Retry</button>
+</div>
+</section>
+
+<!-- ==================== One-Time Login & Contact Registration ==================== -->
+<section id="loginView" class="card hidden">
+<h2 style="margin:0 0 8px;font-size:16px;">One-Time Sign In</h2>
+<div class="banner">
+Link your Telegram account to your EGPI CRM profile once. Your mobile number and
+receiving email will be saved to the EGPI Reps directory.
+</div>
+<div id="loginError" class="banner banner-error hidden"></div>
+
+<form id="loginForm" novalidate>
+<div class="field">
+<label for="loginCrmEmail">CRM Email (Username)</label>
+<input
+id="loginCrmEmail"
+type="email"
+autocomplete="username"
+placeholder="name@egpi.com"
+required
+/>
+</div>
+
+<div class="field">
+<label for="loginPasscode">Unified Passcode</label>
+<input
+id="loginPasscode"
+type="password"
+inputmode="numeric"
+autocomplete="current-password"
+placeholder="Enter EGPI passcode"
+required
+/>
+</div>
+
+<div class="field">
+<label for="loginPhone">Phone Number (Mobile)</label>
+<input
+id="loginPhone"
+type="tel"
+inputmode="tel"
+placeholder="01XXXXXXXXX"
+required
+/>
+<div class="hint">Egyptian mobile (010 / 011 / 012 / 015) or international +number.</div>
+</div>
+
+<div class="field">
+<label for="loginContactEmail">Email Where You Receive Emails</label>
+<input
+id="loginContactEmail"
+type="email"
+autocomplete="email"
+placeholder="your.email@example.com"
+required
+/>
+<div class="hint">Can be the same as your CRM email or your active personal/work email.</div>
+</div>
+
+<button class="btn" id="loginSubmitBtn" type="submit">Link Account &amp; Continue</button>
+</form>
+</section>
+
+<!-- ==================== Complete / Edit Contact Info View ==================== -->
+<section id="profileView" class="card hidden">
+<h2 id="profileTitle" style="margin:0 0 8px;font-size:16px;">Complete Contact Details</h2>
+<div class="banner" id="profileBanner">
+Please enter your mobile number and the email where you receive emails.
+</div>
+<div id="profileError" class="banner banner-error hidden"></div>
+
+<form id="profileForm" novalidate>
+<div class="field">
+<label for="profilePhone">Phone Number (Mobile)</label>
+<input
+id="profilePhone"
+type="tel"
+inputmode="tel"
+placeholder="01XXXXXXXXX"
+required
+/>
+</div>
+
+<div class="field">
+<label for="profileContactEmail">Email Where You Receive Emails</label>
+<input
+id="profileContactEmail"
+type="email"
+autocomplete="email"
+placeholder="your.email@example.com"
+required
+/>
+</div>
+
+<button class="btn" id="profileSaveBtn" type="submit">Save Contact Details</button>
+<div class="btn-row" id="profileCancelRow">
+<button class="btn btn-secondary" id="profileCancelBtn" type="button">Cancel</button>
+</div>
+</form>
+</section>
+
+<!-- ==================== Main App View ==================== -->
+<section id="appView" class="hidden">
+<div class="card">
+<div class="rep-header">
+<div>
+<p class="rep-name" id="repName">—</p>
+<div class="rep-meta" id="repOrg">—</div>
+<div class="rep-meta" id="repContact">—</div>
+</div>
+<button class="btn-subtle" type="button" id="editContactBtn">Edit</button>
+</div>
+</div>
+
+<div class="tabs">
+<button class="tab-btn active" type="button" id="tabResetBtn">New Reset</button>
+<button class="tab-btn" type="button" id="tabHistoryBtn">My History</button>
+</div>
+
+<!-- Success receipt card -->
+<div id="successCard" class="card hidden">
+<div class="banner banner-ok" style="margin-bottom:10px;">
+Location reset recorded successfully.
+</div>
+<div class="history-sub" id="successDetails"></div>
+<div style="margin-top:8px;">
+<a class="link" id="successMapsLink" href="#" target="_blank" rel="noopener noreferrer">
+Open in Google Maps
+</a>
+</div>
+<div style="margin-top:12px;">
+<button class="btn" type="button" id="newAnotherBtn">Submit Another Account</button>
+</div>
+</div>
+
+<!-- New Reset panel -->
+<div id="resetPanel">
+<div id="submitError" class="banner banner-error hidden"></div>
+
+<div class="card">
+<div class="section-title">1. Account Details</div>
+<div class="field">
+<label for="accountId">CRM Account ID</label>
+<input
+id="accountId"
+type="text"
+inputmode="text"
+placeholder="e.g., 10001"
+autocomplete="off"
+/>
+</div>
+<div class="field" style="margin-bottom:0;">
+<label for="accountName">CRM Account Name</label>
+<input
+id="accountName"
+type="text"
+dir="auto"
+placeholder="Exact account name (Arabic or English)"
+autocomplete="off"
+/>
+</div>
+</div>
+
+<div class="card">
+<div class="section-title">
+<span>2. Live Rear-Camera Photo</span>
+<span class="pill" id="photoStatusPill">Required</span>
+</div>
+<div class="camera-frame">
+<div id="cameraPlaceholder" class="camera-placeholder">
+Tap <strong>Start Camera</strong> to capture a live photo on site. Gallery uploads are disabled.
+</div>
+<video id="cameraVideo" class="hidden" autoplay playsinline muted></video>
+<img id="photoPreview" class="hidden" alt="Captured site photo" />
+</div>
+<canvas id="captureCanvas" class="hidden"></canvas>
+<div id="cameraError" class="banner banner-error hidden" style="margin:8px 0 0;"></div>
+<div class="btn-row">
+<button class="btn" type="button" id="startCameraBtn">Start Camera</button>
+<button class="btn hidden" type="button" id="captureBtn">Capture Photo</button>
+<button class="btn btn-secondary hidden" type="button" id="retakeBtn">Retake</button>
+</div>
+</div>
+
+<div class="card">
+<div class="section-title">
+<span>3. High-Accuracy GPS</span>
+<span class="pill" id="gpsStatusPill">Not captured</span>
+</div>
+<div class="gps-box">
+<div class="coords" id="gpsCoordsText">Waiting for GPS fix…</div>
+<div class="hint" id="gpsHintText" style="margin-top:4px;">
+Stand near the account entrance for best accuracy.
+</div>
+</div>
+<div id="gpsWarning" class="banner banner-warn hidden" style="margin:8px 0 0;"></div>
+<div id="gpsError" class="banner banner-error hidden" style="margin:8px 0 0;"></div>
+<div class="btn-row">
+<button class="btn btn-secondary" type="button" id="captureGpsBtn">Get GPS Location</button>
+</div>
+</div>
+
+<div class="card">
+<div class="checklist">
+<span class="pill" id="chkAccount">Account</span>
+<span class="pill" id="chkPhoto">Photo</span>
+<span class="pill" id="chkGps">GPS</span>
+</div>
+<button class="btn" type="button" id="submitResetBtn" disabled>
+Submit Location Reset
+</button>
+</div>
+</div>
+
+<!-- History panel -->
+<div id="historyPanel" class="card hidden">
+<div class="section-title">
+<span>Recent Submissions</span>
+<button class="btn-subtle" type="button" id="refreshHistoryBtn">Refresh</button>
+</div>
+<div id="historyError" class="banner banner-error hidden"></div>
+<div id="historyList">
+<div class="hint">Loading your submissions…</div>
+</div>
+</div>
+</section>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var MAX_PHOTO_DIMENSION = 1280;
+var JPEG_QUALITY = 0.78;
+var LOW_ACCURACY_METERS = 50;
+
+var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+var initData = '';
+
+var state = {
+rep: null,
+stream: null,
+photoBase64: '',
+photoSizeKb: 0,
+lat: null,
+lng: null,
+accuracy: null,
+submitting: false,
+profileMandatory: false
+};
+
+function el(id) {
+return document.getElementById(id);
+}
+
+function showOnlyView(viewId) {
+['loadingView', 'loginView', 'profileView', 'appView'].forEach(function (id) {
+el(id).classList.toggle('hidden', id !== viewId);
+});
+}
+
+function showBanner(id, message) {
+var node = el(id);
+if (!message) {
+node.textContent = '';
+node.classList.add('hidden');
+return;
+}
+node.textContent = message;
+node.classList.remove('hidden');
+}
+
+function normalizeDigits(str) {
+return String(str || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (ch) {
+var code = ch.charCodeAt(0);
+return String(code >= 0x0660 && code <= 0x0669 ? code - 0x0660 : code - 0x06f0);
+});
+}
+
+function isValidEmail(email) {
+return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+}
+
+function isValidPhone(phone) {
+var cleaned = normalizeDigits(phone).replace(/[\s\-().]/g, '');
+if (cleaned.indexOf('00') === 0) cleaned = '+' + cleaned.slice(2);
+var egIntl = cleaned.match(/^\+?20(1[0125]\d{8})$/);
+if (egIntl) cleaned = '0' + egIntl[1];
+return /^01[0125]\d{8}$/.test(cleaned) || /^\+\d{10,15}$/.test(cleaned);
+}
+
+function setPill(id, text, cls) {
+var p = el(id);
+p.textContent = text;
+p.className = 'pill' + (cls ? ' ' + cls : '');
+}
+
+function updateSubmitReadiness() {
+var hasAccount =
+el('accountId').value.trim().length > 0 &&
+el('accountName').value.trim().length > 0;
+var hasPhoto = Boolean(state.photoBase64);
+var hasGps = typeof state.lat === 'number' && typeof state.lng === 'number';
+
+setPill('chkAccount', hasAccount ? 'Account ✓' : 'Account', hasAccount ? 'pill-ok' : '');
+setPill('chkPhoto', hasPhoto ? 'Photo ✓' : 'Photo', hasPhoto ? 'pill-ok' : '');
+setPill('chkGps', hasGps ? 'GPS ✓' : 'GPS', hasGps ? 'pill-ok' : '');
+
+el('submitResetBtn').disabled = !(hasAccount && hasPhoto && hasGps) || state.submitting;
+}
+
+function renderRepHeader() {
+var rep = state.rep || {};
+el('repName').textContent = (rep.name || 'Representative') + (rep.repId ? ' (' + rep.repId + ')' : '');
+el('repOrg').textContent = [rep.line || '-', rep.brick || '-'].join(' • ');
+el('repContact').textContent = [rep.phone || 'No phone', rep.contactEmail || 'No email'].join(' • ');
+}
+
+function openProfileView(mandatory) {
+state.profileMandatory = Boolean(mandatory);
+var rep = state.rep || {};
+el('profilePhone').value = rep.phone || '';
+el('profileContactEmail').value = rep.contactEmail || '';
+el('profileTitle').textContent = mandatory
+? 'Complete Your Contact Details'
+: 'Update Contact Details';
+el('profileCancelRow').classList.toggle('hidden', state.profileMandatory);
+showBanner('profileError', '');
+stopCameraStream();
+showOnlyView('profileView');
+}
+
+function enterAppView(rep) {
+state.rep = rep;
+renderRepHeader();
+showOnlyView('appView');
+switchTab('reset');
+updateSubmitReadiness();
+}
+
+function switchTab(tab) {
+var isReset = tab === 'reset';
+el('tabResetBtn').classList.toggle('active', isReset);
+el('tabHistoryBtn').classList.toggle('active', !isReset);
+el('resetPanel').classList.toggle('hidden', !isReset);
+el('successCard').classList.add('hidden');
+el('historyPanel').classList.toggle('hidden', isReset);
+if (!isReset) {
+stopCameraStream();
+loadHistory();
+}
+}
+
+/* ==================== Camera ==================== */
+function stopCameraStream() {
+if (state.stream) {
+state.stream.getTracks().forEach(function (track) {
+track.stop();
+});
+state.stream = null;
+}
+el('cameraVideo').srcObject = null;
+}
+
+function startCamera() {
+showBanner('cameraError', '');
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+showBanner(
+'cameraError',
+'Live camera is not supported in this browser. Open inside Telegram on a phone.'
+);
+return;
+}
+
+stopCameraStream();
+el('startCameraBtn').disabled = true;
+
+navigator.mediaDevices
+.getUserMedia({
+video: {
+facingMode: { ideal: 'environment' },
+width: { ideal: MAX_PHOTO_DIMENSION },
+height: { ideal: 960 }
+},
+audio: false
+})
+.then(function (stream) {
+state.stream = stream;
+var video = el('cameraVideo');
+video.srcObject = stream;
+var playPromise = video.play();
+if (playPromise && typeof playPromise.catch === 'function') {
+playPromise.catch(function () {});
+}
+
+el('cameraPlaceholder').classList.add('hidden');
+el('photoPreview').classList.add('hidden');
+video.classList.remove('hidden');
+
+el('startCameraBtn').classList.add('hidden');
+el('retakeBtn').classList.add('hidden');
+el('captureBtn').classList.remove('hidden');
+setPill('photoStatusPill', 'Live preview', 'pill-warn');
+})
+.catch(function (err) {
+if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
+return navigator.mediaDevices
+.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+.then(function (stream) {
+state.stream = stream;
+var video = el('cameraVideo');
+video.srcObject = stream;
+var playPromise = video.play();
+if (playPromise && typeof playPromise.catch === 'function') {
+playPromise.catch(function () {});
+}
+el('cameraPlaceholder').classList.add('hidden');
+el('photoPreview').classList.add('hidden');
+video.classList.remove('hidden');
+el('startCameraBtn').classList.add('hidden');
+el('retakeBtn').classList.add('hidden');
+el('captureBtn').classList.remove('hidden');
+setPill('photoStatusPill', 'Live preview', 'pill-warn');
+})
+.catch(function (retryErr) {
+showBanner(
+'cameraError',
+'Could not access the rear camera: ' + (retryErr && retryErr.message ? retryErr.message : 'permission denied')
+);
+});
+}
+showBanner(
+'cameraError',
+'Could not access the rear camera: ' + (err && err.message ? err.message : 'permission denied')
+);
+})
+.finally(function () {
+el('startCameraBtn').disabled = false;
+});
+}
+
+function capturePhoto() {
+var video = el('cameraVideo');
+if (!video.videoWidth || !video.videoHeight) {
+showBanner('cameraError', 'Camera is still warming up. Wait a moment and tap Capture again.');
+return;
+}
+
+var vw = video.videoWidth;
+var vh = video.videoHeight;
+var scale = Math.min(1, MAX_PHOTO_DIMENSION / Math.max(vw, vh));
+var targetW = Math.max(1, Math.round(vw * scale));
+var targetH = Math.max(1, Math.round(vh * scale));
+
+var canvas = el('captureCanvas');
+canvas.width = targetW;
+canvas.height = targetH;
+var ctx = canvas.getContext('2d');
+ctx.drawImage(video, 0, 0, targetW, targetH);
+
+var dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+stopCameraStream();
+
+var base64Part = dataUrl.split(',')[1] || '';
+var bytesApprox = Math.floor((base64Part.length * 3) / 4);
+state.photoBase64 = dataUrl;
+state.photoSizeKb = Math.max(1, Math.round(bytesApprox / 1024));
+
+el('photoPreview').src = dataUrl;
+el('photoPreview').classList.remove('hidden');
+el('cameraVideo').classList.add('hidden');
+el('cameraPlaceholder').classList.add('hidden');
+
+el('captureBtn').classList.add('hidden');
+el('startCameraBtn').classList.add('hidden');
+el('retakeBtn').classList.remove('hidden');
+
+setPill('photoStatusPill', 'Ready (' + state.photoSizeKb + ' KB)', 'pill-ok');
+updateSubmitReadiness();
+}
+
+function resetPhotoState() {
+stopCameraStream();
+state.photoBase64 = '';
+state.photoSizeKb = 0;
+el('photoPreview').src = '';
+el('photoPreview').classList.add('hidden');
+el('cameraVideo').classList.add('hidden');
+el('cameraPlaceholder').classList.remove('hidden');
+el('captureBtn').classList.add('hidden');
+el('retakeBtn').classList.add('hidden');
+el('startCameraBtn').classList.remove('hidden');
+setPill('photoStatusPill', 'Required', '');
+updateSubmitReadiness();
+}
+
+/* ==================== GPS ==================== */
+function captureGps() {
+showBanner('gpsError', '');
+showBanner('gpsWarning', '');
+
+if (!navigator.geolocation) {
+showBanner('gpsError', 'Geolocation is not supported on this device.');
+return;
+}
+
+el('captureGpsBtn').disabled = true;
+el('captureGpsBtn').textContent = 'Locating…';
+setPill('gpsStatusPill', 'Locating…', 'pill-warn');
+
+navigator.geolocation.getCurrentPosition(
+function (pos) {
+state.lat = pos.coords.latitude;
+state.lng = pos.coords.longitude;
+state.accuracy = pos.coords.accuracy;
+
+var accRound = Math.round(pos.coords.accuracy);
+el('gpsCoordsText').textContent = state.lat.toFixed(6) + ', ' + state.lng.toFixed(6);
+el('gpsHintText').textContent = 'Accuracy: ±' + accRound + ' m';
+
+if (accRound <= LOW_ACCURACY_METERS) {
+setPill('gpsStatusPill', '±' + accRound + ' m', 'pill-ok');
+} else if (accRound <= 150) {
+setPill('gpsStatusPill', '±' + accRound + ' m', 'pill-warn');
+showBanner(
+'gpsWarning',
+'GPS accuracy is ±' + accRound + ' m (over 50 m). Step outdoors or retry for a tighter lock.'
+);
+} else {
+setPill('gpsStatusPill', '±' + accRound + ' m (weak)', 'pill-err');
+showBanner(
+'gpsWarning',
+'Weak GPS accuracy (±' + accRound + ' m). Retry outdoors for better precision.'
+);
+}
+
+el('captureGpsBtn').disabled = false;
+el('captureGpsBtn').textContent = 'Refresh GPS';
+updateSubmitReadiness();
+},
+function (err) {
+var msg = 'Could not read GPS location.';
+if (err && err.code === 1) {
+msg = 'Location permission denied. Enable GPS access for Telegram in phone settings.';
+} else if (err && err.code === 3) {
+msg = 'GPS request timed out. Move to an open area and tap retry.';
+}
+showBanner('gpsError', msg);
+setPill('gpsStatusPill', 'Failed', 'pill-err');
+el('captureGpsBtn').disabled = false;
+el('captureGpsBtn').textContent = 'Retry GPS';
+updateSubmitReadiness();
+},
+{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+);
+}
+
+/* ==================== History ==================== */
+function loadHistory() {
+showBanner('historyError', '');
+var list = el('historyList');
+list.innerHTML = '';
+var loading = document.createElement('div');
+loading.className = 'hint';
+loading.textContent = 'Loading your submissions…';
+list.appendChild(loading);
+
+callApi('getRepHistory', initData)
+.then(function (res) {
+list.innerHTML = '';
+var items = (res && res.items) || [];
+if (items.length === 0) {
+var empty = document.createElement('div');
+empty.className = 'hint';
+empty.textContent = 'No location resets submitted yet.';
+list.appendChild(empty);
+return;
+}
+items.forEach(function (item) {
+var card = document.createElement('div');
+card.className = 'history-item';
+
+var title = document.createElement('p');
+title.className = 'history-title';
+title.setAttribute('dir', 'auto');
+title.textContent = item.accountName + ' (' + item.accountId + ')';
+card.appendChild(title);
+
+var sub1 = document.createElement('div');
+sub1.className = 'history-sub';
+var accText =
+item.accuracy !== null && item.accuracy !== undefined
+? ' • ±' + item.accuracy + ' m'
+: '';
+sub1.textContent = item.timestamp + ' • ' + item.coords + accText;
+card.appendChild(sub1);
+
+if (item.mapsLink) {
+var a = document.createElement('a');
+a.className = 'link';
+a.href = item.mapsLink;
+a.target = '_blank';
+a.rel = 'noopener noreferrer';
+a.textContent = 'Open in Maps';
+card.appendChild(a);
+}
+
+list.appendChild(card);
+});
+})
+.catch(function (err) {
+list.innerHTML = '';
+showBanner('historyError', extractError(err));
+});
+}
+
+/* ==================== Server Actions ==================== */
+var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzrbCIXgTy3ALKFApWxSr3HPiutVNd8gYjphp5kw5OBalmgx6A3o6ONnpfiQFE86XKhow/exec';
+
+function callApi(action, payload) {
+return fetch(GAS_API_URL, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+redirect: 'follow',
+body: JSON.stringify({ action: action, payload: payload })
+}).then(function (resp) {
+return resp.text().then(function (txt) {
+var parsed;
+try {
+parsed = JSON.parse(txt);
+} catch (err) {
+throw new Error('Server returned an unexpected response (HTTP ' + resp.status + ').');
+}
+if (!parsed || !parsed.ok) {
+throw new Error((parsed && parsed.error) || 'Request failed. Please try again.');
+}
+return parsed.data;
+});
+});
+}
+
+function extractError(err) {
+if (!err) return 'Unexpected error. Please try again.';
+return err.message ? String(err.message) : String(err);
+}
+
+var INIT_DATA_CACHE_KEY = 'egpi_tg_init_data';
+
+function urlSafeDecode(urlencoded) {
+var str = String(urlencoded || '').replace(/\+/g, '%20');
+try {
+return decodeURIComponent(str);
+} catch (err) {
+return String(urlencoded || '');
+}
+}
+
+function parseHashParams(rawHash) {
+var params = {};
+var s = String(rawHash || '').replace(/^#/, '').trim();
+if (!s) return params;
+var pairs = s.split('&');
+for (var i = 0; i < pairs.length; i++) {
+var pair = pairs[i];
+if (!pair) continue;
+var eqIdx = pair.indexOf('=');
+var key = eqIdx === -1 ? urlSafeDecode(pair) : urlSafeDecode(pair.slice(0, eqIdx));
+var val = eqIdx === -1 ? '' : urlSafeDecode(pair.slice(eqIdx + 1));
+params[key] = val;
+}
+return params;
+}
+
+function applyThemeParams(themeObj) {
+if (!themeObj || typeof themeObj !== 'object' || !document.documentElement) return;
+var rootStyle = document.documentElement.style;
+var map = {
+bg_color: '--tg-theme-bg-color',
+secondary_bg_color: '--tg-theme-secondary-bg-color',
+text_color: '--tg-theme-text-color',
+hint_color: '--tg-theme-hint-color',
+button_color: '--tg-theme-button-color',
+button_text_color: '--tg-theme-button-text-color'
+};
+Object.keys(map).forEach(function (k) {
+if (typeof themeObj[k] === 'string' && themeObj[k].trim()) {
+rootStyle.setProperty(map[k], themeObj[k].trim());
+}
+});
+}
+
+function hasValidInitDataHash(val) {
+return /(?:^|&)hash=[0-9a-f]{64}(?:&|$)/i.test(String(val || ''));
+}
+
+function normalizeInitData(raw) {
+var data = String(raw || '').trim();
+if (!data) return '';
+for (var attempt = 0; attempt < 2; attempt++) {
+if (hasValidInitDataHash(data)) return data;
+if (!/%(?:26|3D)/i.test(data)) break;
+try {
+var decoded = decodeURIComponent(data);
+if (decoded === data) break;
+data = decoded;
+} catch (err) {
+var safeDecoded = urlSafeDecode(data);
+if (safeDecoded === data) break;
+data = safeDecoded;
+}
+}
+return data;
+}
+
+function extractTgHashField(rawHash, fieldName) {
+var s = String(rawHash || '').replace(/^[#?]+/, '').trim();
+if (!s) return '';
+var re = new RegExp('(?:^|&)' + fieldName + '=([\\s\\S]*?)(?=&tgWebApp[A-Za-z0-9_]+=|$)');
+var m = s.match(re);
+return m ? m[1] : '';
+}
+
+function extractInitDataFromHash(rawHash) {
+var rawTheme = extractTgHashField(rawHash, 'tgWebAppThemeParams');
+if (rawTheme) {
+try {
+applyThemeParams(JSON.parse(rawTheme));
+} catch (err1) {
+try {
+applyThemeParams(JSON.parse(urlSafeDecode(rawTheme)));
+} catch (err2) {}
+}
+}
+
+var rawData = extractTgHashField(rawHash, 'tgWebAppData');
+var data = normalizeInitData(rawData);
+if (hasValidInitDataHash(data)) {
+return data;
+}
+
+var params = parseHashParams(rawHash);
+if (!rawTheme && params.tgWebAppThemeParams) {
+try {
+applyThemeParams(JSON.parse(params.tgWebAppThemeParams));
+} catch (err3) {}
+}
+var fallbackData = normalizeInitData(params.tgWebAppData || '');
+return fallbackData || data;
+}
+
+function readCachedInitData() {
+try {
+var cached = (window.sessionStorage && window.sessionStorage.getItem(INIT_DATA_CACHE_KEY)) || '';
+return hasValidInitDataHash(cached) ? cached : '';
+} catch (err) {
+return '';
+}
+}
+
+function cacheInitData(val) {
+if (!hasValidInitDataHash(val)) return;
+try {
+if (window.sessionStorage) {
+window.sessionStorage.setItem(INIT_DATA_CACHE_KEY, val);
+}
+} catch (err) {}
+}
+
+function resolveTelegramInitData(done) {
+var finished = false;
+function finish(val, info) {
+if (finished) return;
+finished = true;
+if (val) cacheInitData(val);
+done(val || '', info || {});
+}
+
+if (tg && tg.initData) {
+var fromSdk = normalizeInitData(tg.initData);
+if (hasValidInitDataHash(fromSdk)) {
+finish(fromSdk, { source: 'sdk' });
+return;
+}
+}
+
+var fromWinHash = extractInitDataFromHash(window.location.hash);
+if (fromWinHash) {
+finish(fromWinHash, { source: 'window.hash' });
+return;
+}
+
+var hasGasUrl = Boolean(
+window.google &&
+google.script &&
+google.script.url &&
+typeof google.script.url.getLocation === 'function'
+);
+
+if (hasGasUrl) {
+var timer = setTimeout(function () {
+var cachedTimeout = readCachedInitData();
+finish(cachedTimeout, {
+source: cachedTimeout ? 'sessionStorage' : 'none',
+hasTg: Boolean(tg),
+hasGasUrl: true,
+hashLen: 0,
+timedOut: true
+});
+}, 4000);
+
+try {
+google.script.url.getLocation(function (loc) {
+clearTimeout(timer);
+var rawHash = (loc && loc.hash) || '';
+var fromGas = extractInitDataFromHash(rawHash);
+if (!fromGas && loc && loc.parameter && loc.parameter.tgWebAppData) {
+fromGas = normalizeInitData(loc.parameter.tgWebAppData);
+}
+if (fromGas) {
+finish(fromGas, { source: 'gas.url' });
+return;
+}
+var cached = readCachedInitData();
+finish(cached, {
+source: cached ? 'sessionStorage' : 'none',
+hasTg: Boolean(tg),
+hasGasUrl: true,
+hashLen: rawHash.length
+});
+});
+} catch (err) {
+clearTimeout(timer);
+var cachedErr = readCachedInitData();
+finish(cachedErr, {
+source: cachedErr ? 'sessionStorage' : 'none',
+hasTg: Boolean(tg),
+hasGasUrl: true,
+hashLen: 0
+});
+}
+return;
+}
+
+var cachedFallback = readCachedInitData();
+finish(cachedFallback, {
+source: cachedFallback ? 'sessionStorage' : 'none',
+hasTg: Boolean(tg),
+hasGasUrl: false,
+hashLen: window.location.hash ? window.location.hash.length : 0
+});
+}
+
+function initAuthCheck() {
+showOnlyView('loadingView');
+el('loadingSpinnerBox').classList.remove('hidden');
+el('loadingErrorBox').classList.add('hidden');
+
+resolveTelegramInitData(function (resolved, info) {
+if (!resolved) {
+el('loadingSpinnerBox').classList.add('hidden');
+el('loadingErrorBox').classList.remove('hidden');
+var diag =
+' (diag: tg=' +
+Boolean(info && info.hasTg) +
+', gasUrl=' +
+Boolean(info && info.hasGasUrl) +
+', hashLen=' +
+((info && info.hashLen) || 0) +
+')';
+el('loadingErrorText').textContent =
+'Please open this app from @egpi_location_bot inside Telegram using the "Reset Location" or "Open App" button.' +
+diag;
+return;
+}
+
+initData = resolved;
+callApi('checkTelegramLogin', initData)
+.then(function (res) {
+if (!res || res.status === 'LOGIN_REQUIRED') {
+showBanner('loginError', '');
+showOnlyView('loginView');
+} else if (res.status === 'PROFILE_INCOMPLETE') {
+state.rep = res.rep;
+openProfileView(true);
+} else if (res.status === 'AUTHORIZED') {
+enterAppView(res.rep);
+} else {
+showOnlyView('loginView');
+}
+})
+.catch(function (err) {
+el('loadingSpinnerBox').classList.add('hidden');
+el('loadingErrorBox').classList.remove('hidden');
+el('loadingErrorText').textContent = extractError(err);
+});
+});
+}
+
+function handleLoginSubmit(ev) {
+ev.preventDefault();
+showBanner('loginError', '');
+
+var crmEmail = el('loginCrmEmail').value.trim().toLowerCase();
+var passcode = el('loginPasscode').value.trim();
+var phone = el('loginPhone').value.trim();
+var contactEmail = el('loginContactEmail').value.trim().toLowerCase();
+
+if (!isValidEmail(crmEmail)) {
+showBanner('loginError', 'Please enter a valid CRM email address.');
+return;
+}
+if (!passcode) {
+showBanner('loginError', 'Please enter the unified passcode.');
+return;
+}
+if (!isValidPhone(phone)) {
+showBanner('loginError', 'Please enter a valid mobile number (e.g., 01012345678).');
+return;
+}
+if (!isValidEmail(contactEmail)) {
+showBanner('loginError', 'Please enter a valid receiving email address.');
+return;
+}
+
+var btn = el('loginSubmitBtn');
+btn.disabled = true;
+btn.textContent = 'Linking account…';
+
+callApi('loginAndBindRep', {
+initData: initData,
+crmEmail: crmEmail,
+passcode: passcode,
+phone: phone,
+contactEmail: contactEmail
+})
+.then(function (res) {
+btn.disabled = false;
+btn.textContent = 'Link Account & Continue';
+enterAppView(res.rep);
+})
+.catch(function (err) {
+btn.disabled = false;
+btn.textContent = 'Link Account & Continue';
+showBanner('loginError', extractError(err));
+});
+}
+
+function handleProfileSave(ev) {
+ev.preventDefault();
+showBanner('profileError', '');
+
+var phone = el('profilePhone').value.trim();
+var contactEmail = el('profileContactEmail').value.trim().toLowerCase();
+
+if (!isValidPhone(phone)) {
+showBanner('profileError', 'Please enter a valid mobile number (e.g., 01012345678).');
+return;
+}
+if (!isValidEmail(contactEmail)) {
+showBanner('profileError', 'Please enter a valid receiving email address.');
+return;
+}
+
+var btn = el('profileSaveBtn');
+btn.disabled = true;
+btn.textContent = 'Saving…';
+
+callApi('updateRepContactInfo', {
+initData: initData,
+phone: phone,
+contactEmail: contactEmail
+})
+.then(function (res) {
+btn.disabled = false;
+btn.textContent = 'Save Contact Details';
+enterAppView(res.rep);
+})
+.catch(function (err) {
+btn.disabled = false;
+btn.textContent = 'Save Contact Details';
+showBanner('profileError', extractError(err));
+});
+}
+
+function handleResetSubmit() {
+showBanner('submitError', '');
+if (state.submitting) return;
+
+state.submitting = true;
+el('submitResetBtn').disabled = true;
+el('submitResetBtn').textContent = 'Uploading…';
+
+var payload = {
+initData: initData,
+accountId: el('accountId').value.trim(),
+accountName: el('accountName').value.trim(),
+lat: state.lat,
+lng: state.lng,
+accuracy: state.accuracy,
+photoBase64: state.photoBase64
+};
+
+callApi('submitReset', payload)
+.then(function (res) {
+state.submitting = false;
+el('submitResetBtn').textContent = 'Submit Location Reset';
+
+el('successDetails').textContent =
+payload.accountName +
+' (' +
+payload.accountId +
+') • ' +
+res.coords +
+(res.accuracy !== '' ? ' • ±' + res.accuracy + ' m' : '') +
+' • ' +
+res.timestamp;
+el('successMapsLink').href = res.mapsLink;
+
+el('resetPanel').classList.add('hidden');
+el('successCard').classList.remove('hidden');
+
+el('accountId').value = '';
+el('accountName').value = '';
+resetPhotoState();
+state.lat = null;
+state.lng = null;
+state.accuracy = null;
+el('gpsCoordsText').textContent = 'Waiting for GPS fix…';
+el('gpsHintText').textContent = 'Stand near the account entrance for best accuracy.';
+setPill('gpsStatusPill', 'Not captured', '');
+showBanner('gpsWarning', '');
+el('captureGpsBtn').textContent = 'Get GPS Location';
+updateSubmitReadiness();
+})
+.catch(function (err) {
+state.submitting = false;
+el('submitResetBtn').textContent = 'Submit Location Reset';
+showBanner('submitError', extractError(err));
+updateSubmitReadiness();
+});
+}
+
+/* ==================== Wiring ==================== */
+if (tg) {
+tg.ready();
+tg.expand();
+}
+
+el('retryInitBtn').addEventListener('click', initAuthCheck);
+el('loginForm').addEventListener('submit', handleLoginSubmit);
+el('profileForm').addEventListener('submit', handleProfileSave);
+el('profileCancelBtn').addEventListener('click', function () {
+enterAppView(state.rep);
+});
+el('editContactBtn').addEventListener('click', function () {
+openProfileView(false);
+});
+
+el('tabResetBtn').addEventListener('click', function () {
+switchTab('reset');
+});
+el('tabHistoryBtn').addEventListener('click', function () {
+switchTab('history');
+});
+el('refreshHistoryBtn').addEventListener('click', loadHistory);
+
+el('accountId').addEventListener('input', updateSubmitReadiness);
+el('accountName').addEventListener('input', updateSubmitReadiness);
+
+el('startCameraBtn').addEventListener('click', startCamera);
+el('captureBtn').addEventListener('click', capturePhoto);
+el('retakeBtn').addEventListener('click', startCamera);
+el('captureGpsBtn').addEventListener('click', captureGps);
+el('submitResetBtn').addEventListener('click', handleResetSubmit);
+el('newAnotherBtn').addEventListener('click', function () {
+el('successCard').classList.add('hidden');
+el('resetPanel').classList.remove('hidden');
+updateSubmitReadiness();
+});
+
+window.addEventListener('beforeunload', stopCameraStream);
+
+initAuthCheck();
+})();
+</script>
+</body>
+</html>
